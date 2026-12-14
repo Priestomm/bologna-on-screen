@@ -55,7 +55,7 @@ def seed_cache() -> None:
 class TestHealth:
     def test_health_empty(self, client: TestClient) -> None:
         resp = client.get("/health")
-        assert resp.status_code == 200
+        assert resp.status_code == 503
         body = resp.json()
         assert body["status"] == "degraded"
         assert body["screenings"] == 0
@@ -318,4 +318,5 @@ def test_health_non_espone_le_eccezioni(client: TestClient) -> None:
         side_effect=RuntimeError("/srv/segreto/cache.sqlite3 illeggibile"),
     ):
         resp = client.get("/health")
+    assert resp.status_code == 503
     assert resp.json() == {"status": "error"}

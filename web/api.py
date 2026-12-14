@@ -18,7 +18,7 @@ import time
 from datetime import timedelta
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query, Response
 
 from config import settings
 from core.pipeline import today
@@ -36,11 +36,17 @@ router = APIRouter(tags=["api"])
 
 
 @router.api_route("/health", methods=["GET", "HEAD"])
-def health() -> dict[str, Any]:
-    """Stato del bot: uptime, conteggio film, avvisi."""
+def health(response: Response) -> dict[str, Any]:
+    """Stato del bot: uptime, conteggio film, avvisi.
+
+    Risponde 200 solo con status "ok": healthcheck Docker (`curl -f`) e
+    monitor di uptime guardano il codice HTTP, non il corpo. Cache vuota o
+    errore danno 503.
+    """
     try:
         snapshot = web_utils.get_cache().load(today())
         if snapshot is None:
+            response.status_code = 503
             return {
                 "status": "degraded",
                 "message": "cache vuota",
@@ -48,6 +54,8 @@ def health() -> dict[str, Any]:
                 "warnings": 0,
                 "uptime_seconds": int(time.time() - _start_time),
             }
+        if snapshot.is_empty:
+            response.status_code = 503
         return {
             "status": "ok" if not snapshot.is_empty else "degraded",
             "last_updated": snapshot.updated_at.isoformat(),
@@ -59,6 +67,7 @@ def health() -> dict[str, Any]:
         # Il dettaglio va nei log, non a chiunque interroghi /health:
         # un'eccezione puo' contenere path, query o configurazione.
         logger.exception("Health check fallito")
+        response.status_code = 503
         return {"status": "error"}
 
 

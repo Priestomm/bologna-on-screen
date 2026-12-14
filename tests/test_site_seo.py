@@ -150,7 +150,12 @@ class TestRobotsSitemap:
 
 
 @pytest.mark.parametrize("path", ["/", "/health", "/robots.txt", "/sitemap.xml"])
-def test_head(client: TestClient, path: str) -> None:
+def test_head(client: TestClient, cache: Cache, path: str) -> None:
+    # Con la cache vuota /health risponde 503 (vedi web/api.py): qui si
+    # verifica solo che HEAD sia accettato, quindi serve un giorno con dati.
+    cache.store_snapshot(
+        today(), [Screening(cinema="Rialto", titolo="Film", orari=["21:00"])], []
+    )
     assert client.head(path).status_code == 200
 
 
