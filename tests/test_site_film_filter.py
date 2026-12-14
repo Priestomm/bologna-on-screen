@@ -84,3 +84,12 @@ def test_messaggio_filtri_senza_risultati(client: TestClient, giorno: date) -> N
     # applyFilters() mostra quando la combinazione di filtri non trova nulla.
     html = client.get(f"/{giorno.isoformat()}").text
     assert re.search(r'class="empty-state[^"]*"[^>]*hidden', html)
+
+
+def test_tema_chiaro_applicato_prima_del_body(client: TestClient, giorno: date) -> None:
+    html = client.get(f"/{giorno.isoformat()}").text
+    assert 'id="themeToggle"' in html
+    # La scelta salvata va letta nell'<head>: dopo, la pagina lampeggerebbe
+    # scura a ogni caricamento per chi ha scelto il tema chiaro.
+    head = html.split("</head>")[0]
+    assert "localStorage.getItem('theme')" in head
