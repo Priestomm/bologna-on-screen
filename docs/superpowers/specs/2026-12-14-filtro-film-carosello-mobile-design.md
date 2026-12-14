@@ -24,7 +24,9 @@ Data: 2026-12-14 · Branch: `feat/filtro-film-carosello`
    - **Lo strappo della locandina torna attivo anche su mobile**: le regole che oggi lo disattivano sotto i 768px
      (retro nascosto, `clip-path: none`, scheda a comparsa al posto dello strappo) vanno rimosse o riviste.
    - Cambiando filtro o giorno il carosello torna alla prima card.
-   - Contatore "3 / 27" sotto il carosello, aggiornato durante lo scorrimento e dopo ogni filtro (*mia scelta*).
+   - Nessun contatore (aggiunto e poi tolto su richiesta).
+   - All'apertura da mobile la pagina parte gia' scrollata sul carosello (dalla riga di stato in giu'), salvo
+     posizione ripristinata dal browser o ancora nell'URL.
 
 ## Non obiettivi
 

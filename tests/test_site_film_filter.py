@@ -75,8 +75,8 @@ def test_partial_ha_slot_film(client: TestClient, giorno: date) -> None:
     assert 'data-film="amarcord"' in html
 
 
-def test_contatore_carosello_presente(client: TestClient, giorno: date) -> None:
-    assert 'id="carouselCounter"' in client.get(f"/{giorno.isoformat()}").text
+def test_carosello_senza_contatore(client: TestClient, giorno: date) -> None:
+    assert "carouselCounter" not in client.get(f"/{giorno.isoformat()}").text
 
 
 def test_messaggio_filtri_senza_risultati(client: TestClient, giorno: date) -> None:

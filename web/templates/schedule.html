@@ -882,15 +882,6 @@ body::after {
 
   .film-grid .empty-state { flex: 0 0 100%; }
 
-  .carousel-counter {
-    text-align: center;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--text-gray);
-    letter-spacing: 1px;
-    margin: -8px 0 0;
-  }
-
   .film-card:hover { transform: none; }
 
   .card-body {
@@ -1184,10 +1175,6 @@ body::after {
   </div>
 
   <!-- FILM GRID -->
-  {# Solo mobile: "3 / 27" sopra il carosello (vedi updateCounter()). Sta
-     sopra perche' la riga e' alta quanto la card piu' lunga: sotto
-     resterebbe staccato dalle card corte. #}
-  <p class="carousel-counter" id="carouselCounter" aria-live="polite" hidden></p>
   <main class="film-grid" id="filmGrid">
     {{ day.film_grid(films) }}
   </main>
@@ -1304,7 +1291,6 @@ body::after {
         if (sameDay) {
           var gridAfter = document.getElementById('filmGrid');
           gridAfter.scrollLeft = kept.scrollLeft;
-          updateCounter();
         }
 
         if (pushHistory) history.pushState({date: dateStr}, '', '/' + dateStr);
@@ -1433,48 +1419,22 @@ body::after {
     more.textContent = open ? '\u2212 MENO CINEMA' : moreLabel(more.dataset.extra);
   }
 
-  // Carosello mobile: il contatore "i / N" conta solo le card visibili
-  // dopo i filtri; i e' quella col centro piu' vicino al centro di #filmGrid.
-  var mqCarousel = window.matchMedia('(max-width: 768px)');
-  var counter = document.getElementById('carouselCounter');
-
-  function updateCounter() {
-    var grid = document.getElementById('filmGrid');
-    if (!counter || !grid) return;
-    var shown = [].filter.call(grid.querySelectorAll('.film-card'), function(c) {
-      return c.style.display !== 'none';
-    });
-    counter.hidden = !mqCarousel.matches || shown.length <= 1;
-    if (counter.hidden) return;
-    var mid = grid.getBoundingClientRect().left + grid.clientWidth / 2;
-    var best = 0, bestDist = Infinity;
-    shown.forEach(function(c, i) {
-      var r = c.getBoundingClientRect();
-      var dist = Math.abs(r.left + r.width / 2 - mid);
-      if (dist < bestDist) { bestDist = dist; best = i; }
-    });
-    counter.textContent = (best + 1) + ' / ' + shown.length;
-  }
-
-  // Dopo ogni filtro o cambio giorno si riparte dalla prima card.
+  // Dopo ogni filtro o cambio giorno il carosello riparte dalla prima card.
   function resetCarousel() {
     var grid = document.getElementById('filmGrid');
     if (grid) grid.scrollLeft = 0;
-    updateCounter();
   }
 
+  // Su mobile header, date e filtri riempiono quasi tutto il primo schermo:
+  // all'apertura la pagina parte gia' sul carosello (dalla riga di stato in
+  // giu'), pronta per lo swipe. Non se il browser ha gia' ripristinato una
+  // posizione (ricarica, torna indietro) o se l'URL punta a un'ancora.
   (function() {
-    var grid = document.getElementById('filmGrid');
-    var queued = false;
-    function onScroll() {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(function() { queued = false; updateCounter(); });
-    }
-    if (grid) grid.addEventListener('scroll', onScroll, { passive: true });
-    mqCarousel.addEventListener('change', resetCarousel);
-    window.addEventListener('resize', onScroll);
-    updateCounter();
+    if (!window.matchMedia('(max-width: 768px)').matches) return;
+    if (window.scrollY > 0 || location.hash) return;
+    var dayHeader = document.getElementById('dayHeader');
+    if (!dayHeader) return;
+    window.scrollTo(0, dayHeader.getBoundingClientRect().top + window.scrollY - 8);
   })();
 
   function applyFilters() {
