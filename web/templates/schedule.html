@@ -856,14 +856,39 @@ body::after {
     padding: 0;
   }
 
+  /* Carosello: una riga sola che scorre col dito, ogni card si aggancia al
+     centro e ai lati si intravedono le vicine. Il padding verticale lascia
+     spazio a nastro e rotazione, che overflow-x: auto altrimenti taglia. */
   .film-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin: 0 -8px;
+    padding: 18px 7.5vw 16px;
+    align-items: flex-start;
   }
 
+  .film-grid::-webkit-scrollbar { display: none; }
+
   .film-card {
-    flex-direction: row;
-    --tilt: 0deg;
+    flex: 0 0 85vw;
+    max-width: 360px;
+    scroll-snap-align: center;
+  }
+
+  .film-grid .empty-state { flex: 0 0 100%; }
+
+  .carousel-counter {
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-gray);
+    letter-spacing: 1px;
+    margin: -8px 0 0;
   }
 
   .film-card:hover { transform: none; }
@@ -877,14 +902,6 @@ body::after {
 
   /* Qui il poster e' alto ~170px: il retro non sarebbe leggibile, quindi
      niente strappo e si torna alla scheda a comparsa (vedi JS). */
-  .film-poster-zone {
-    width: 115px;
-    aspect-ratio: 2/3;
-    flex-shrink: 0;
-    border-bottom: none;
-    border-right: 2px solid var(--border-hard);
-  }
-
   .film-back,
   .poster-remnant { display: none; }
 
@@ -905,16 +922,11 @@ body::after {
     visibility: visible;
   }
 
-  .film-rating { display: none; }
-  .film-genres-overlay { display: none; }
-
   .card-body {
-    flex: 1;
-    min-width: 0;
-    padding: 10px;
+    padding: 12px;
   }
 
-  .title-tape { font-size: 0.85rem; }
+  .title-tape { font-size: 0.95rem; }
 
   .film-time {
     padding: 8px 10px;
@@ -1201,6 +1213,10 @@ body::after {
   </div>
 
   <!-- FILM GRID -->
+  {# Solo mobile: "3 / 27" sopra il carosello (vedi updateCounter()). Sta
+     sopra perche' la riga e' alta quanto la card piu' lunga: sotto
+     resterebbe staccato dalle card corte. #}
+  <p class="carousel-counter" id="carouselCounter" aria-live="polite" hidden></p>
   <main class="film-grid" id="filmGrid">
     {{ day.film_grid(films) }}
   </main>
@@ -1402,6 +1418,50 @@ body::after {
     more.textContent = open ? '\u2212 MENO CINEMA' : moreLabel(more.dataset.extra);
   }
 
+  // Carosello mobile: il contatore "i / N" conta solo le card visibili
+  // dopo i filtri; i e' quella col centro piu' vicino al centro di #filmGrid.
+  var mqCarousel = window.matchMedia('(max-width: 768px)');
+  var counter = document.getElementById('carouselCounter');
+
+  function updateCounter() {
+    var grid = document.getElementById('filmGrid');
+    if (!counter || !grid) return;
+    var shown = [].filter.call(grid.querySelectorAll('.film-card'), function(c) {
+      return c.style.display !== 'none';
+    });
+    counter.hidden = !mqCarousel.matches || shown.length <= 1;
+    if (counter.hidden) return;
+    var mid = grid.getBoundingClientRect().left + grid.clientWidth / 2;
+    var best = 0, bestDist = Infinity;
+    shown.forEach(function(c, i) {
+      var r = c.getBoundingClientRect();
+      var dist = Math.abs(r.left + r.width / 2 - mid);
+      if (dist < bestDist) { bestDist = dist; best = i; }
+    });
+    counter.textContent = (best + 1) + ' / ' + shown.length;
+  }
+
+  // Dopo ogni filtro o cambio giorno si riparte dalla prima card.
+  function resetCarousel() {
+    var grid = document.getElementById('filmGrid');
+    if (grid) grid.scrollLeft = 0;
+    updateCounter();
+  }
+
+  (function() {
+    var grid = document.getElementById('filmGrid');
+    var queued = false;
+    function onScroll() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function() { queued = false; updateCounter(); });
+    }
+    if (grid) grid.addEventListener('scroll', onScroll, { passive: true });
+    mqCarousel.addEventListener('change', resetCarousel);
+    window.addEventListener('resize', onScroll);
+    updateCounter();
+  })();
+
   function applyFilters() {
     var activeFilter = document.querySelector('#filterMenu .dropdown-item.active');
     var filter = activeFilter ? activeFilter.dataset.filter : 'all';
@@ -1413,7 +1473,9 @@ body::after {
     var film = activeFilm ? activeFilm.dataset.film : 'all';
     var cards = document.querySelectorAll('.film-card');
     var parent = document.getElementById('filmGrid');
-    var emptyState = parent.querySelector('.empty-state');
+    // Solo il messaggio dei filtri: quello dei giorni senza programmazione
+    // (.empty-state senza .filter-empty) resta sempre visibile.
+    var emptyState = parent.querySelector('.filter-empty');
     var visible = 0;
     var visibleCards = [];
     cards.forEach(function(card) {
@@ -1445,7 +1507,8 @@ body::after {
     });
     cards.forEach(function(c) { c.style.display = 'none'; });
     visibleCards.forEach(function(c) { c.style.display = ''; });
-    if (emptyState) emptyState.style.display = (visible === 0 && cards.length > 0) ? 'block' : 'none';
+    if (emptyState) emptyState.hidden = visible > 0;
+    resetCarousel();
   }
 
   // Poster overlay

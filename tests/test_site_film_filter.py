@@ -73,3 +73,14 @@ def test_partial_ha_slot_film(client: TestClient, giorno: date) -> None:
     html = client.get(f"/partials/{giorno.isoformat()}").text
     assert 'data-slot="film-items"' in html
     assert 'data-film="amarcord"' in html
+
+
+def test_contatore_carosello_presente(client: TestClient, giorno: date) -> None:
+    assert 'id="carouselCounter"' in client.get(f"/{giorno.isoformat()}").text
+
+
+def test_messaggio_filtri_senza_risultati(client: TestClient, giorno: date) -> None:
+    # Con film nel giorno serve comunque un empty state (nascosto), che
+    # applyFilters() mostra quando la combinazione di filtri non trova nulla.
+    html = client.get(f"/{giorno.isoformat()}").text
+    assert re.search(r'class="empty-state[^"]*"[^>]*hidden', html)

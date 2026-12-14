@@ -125,6 +125,11 @@
 
     </article>
   {% endfor %}
+  {# Mostrato da applyFilters() quando i filtri non lasciano nessuna card. #}
+  <div class="empty-state filter-empty" hidden>
+    <h3>// NESSUN FILM</h3>
+    <p>Nessun film corrisponde ai filtri scelti.</p>
+  </div>
 {% else %}
   <div class="empty-state">
     <h3>// NESSUNA PROGRAMMAZIONE</h3>
