@@ -667,6 +667,24 @@ body::after {
   letter-spacing: 0.5px;
 }
 
+/* Oltre i primi 2 cinema la card si chiude: si riaprono con .cinemas-more. */
+.film-card:not(.cinemas-open) .film-cinema-row.is-extra { display: none; }
+
+.cinemas-more {
+  align-self: flex-start;
+  background: var(--text-black);
+  color: var(--bg-paper);
+  border: 2px solid var(--border-hard);
+  box-shadow: 2px 2px 0px var(--accent-orange);
+  padding: 4px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+.cinemas-more:hover { background: var(--accent-orange); color: #000; box-shadow: 2px 2px 0px #000; }
+.cinemas-more[hidden] { display: none; }
+
 .cinema-times {
   display: flex;
   flex-wrap: wrap;
@@ -1331,6 +1349,29 @@ body::after {
     });
   }
 
+  var MAX_CINEMAS = 2;
+
+  function moreLabel(extra) {
+    return extra == 1 ? '+ 1 ALTRO CINEMA' : '+ ALTRI ' + extra + ' CINEMA';
+  }
+
+  function updateCinemasMore(card, extra) {
+    var more = card.querySelector('.cinemas-more');
+    if (!more) return;
+    more.hidden = extra <= 0;
+    if (extra <= 0) setCinemasOpen(card, false);
+    more.dataset.extra = extra;
+    if (!card.classList.contains('cinemas-open')) more.textContent = moreLabel(extra);
+  }
+
+  function setCinemasOpen(card, open) {
+    var more = card.querySelector('.cinemas-more');
+    card.classList.toggle('cinemas-open', open);
+    if (!more) return;
+    more.setAttribute('aria-expanded', open ? 'true' : 'false');
+    more.textContent = open ? '\u2212 MENO CINEMA' : moreLabel(more.dataset.extra);
+  }
+
   function applyFilters() {
     var activeFilter = document.querySelector('#filterMenu .dropdown-item.active');
     var filter = activeFilter ? activeFilter.dataset.filter : 'all';
@@ -1350,6 +1391,7 @@ body::after {
       var filmHasGenre = (genre === 'all' || filmGenre.includes(genre));
       var rows = card.querySelectorAll('.film-cinema-row');
       var cardHasVisibleTime = false;
+      var shownRows = [];
       rows.forEach(function(row) {
         var rowMatchesCinema = (filter === 'all' || row.dataset.cinema.includes(filter));
         var rowHasVisibleTime = false;
@@ -1359,8 +1401,12 @@ body::after {
           if (timeVisible) rowHasVisibleTime = true;
         });
         row.style.display = rowHasVisibleTime ? '' : 'none';
-        if (rowHasVisibleTime) cardHasVisibleTime = true;
+        if (rowHasVisibleTime) { cardHasVisibleTime = true; shownRows.push(row); }
       });
+      // Le "prime 2" sono quelle rimaste dopo i filtri: filtrando per un
+      // cinema che era terzo, la card non deve restare senza orari.
+      shownRows.forEach(function(row, i) { row.classList.toggle('is-extra', i >= MAX_CINEMAS); });
+      updateCinemasMore(card, shownRows.length - MAX_CINEMAS);
       if (filmHasCinema && filmHasGenre && cardHasVisibleTime) { visibleCards.push(card); visible++; }
     });
     cards.forEach(function(c) { c.style.display = 'none'; });
@@ -1458,6 +1504,13 @@ body::after {
     filmGrid.addEventListener('click', function(e) {
       var card = e.target.closest('.film-card');
       if (!card) return;
+
+      // "+ ALTRI N CINEMA": espande/chiude le righe dei cinema, senza
+      // strappare o richiudere la card.
+      if (e.target.closest('.cinemas-more')) {
+        setCinemasOpen(card, !card.classList.contains('cinemas-open'));
+        return;
+      }
 
       // Card gia' strappata: si richiude cliccando ovunque sulla card
       // (retro, moncone, titolo...), tranne che sugli orari, che restano

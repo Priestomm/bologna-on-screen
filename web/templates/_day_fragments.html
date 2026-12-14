@@ -90,9 +90,12 @@
       <div class="card-body">
         <h2 class="title-tape">{{ film.titolo }}</h2>
 
+        {# Al massimo 2 cinema visibili, gli altri dietro "+ ALTRI N CINEMA".
+           La marcatura lato server vale per il primo render; dopo ogni filtro
+           applyFilters() la ricalcola sui cinema rimasti visibili. #}
         <div class="film-cinemas">
           {% for c in film.cinemas %}
-            <div class="film-cinema-row" data-cinema="{{ c.name|lower }}">
+            <div class="film-cinema-row{{ ' is-extra' if loop.index > 2 else '' }}" data-cinema="{{ c.name|lower }}">
               {% set short_name = c.name|replace("Cineteca - ", "")|replace("Pop Up - ", "")|replace("Cinema ", "")|replace("Arena ", "") %}
               <span class="cinema-name">■ {{ short_name }}</span>
 
@@ -106,6 +109,8 @@
               </div>
             </div>
           {% endfor %}
+          {% set extra = film.cinemas|length - 2 %}
+          <button type="button" class="cinemas-more" aria-expanded="false" data-extra="{{ extra }}"{% if extra <= 0 %} hidden{% endif %}>{{ "+ 1 ALTRO CINEMA" if extra == 1 else "+ ALTRI " ~ extra ~ " CINEMA" }}</button>
         </div>
       </div>
 
