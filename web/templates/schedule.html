@@ -893,35 +893,6 @@ body::after {
 
   .film-card:hover { transform: none; }
 
-  .card-tape {
-    width: 58px;
-    height: 17px;
-    top: -8px;
-    margin-left: -29px;
-  }
-
-  /* Qui il poster e' alto ~170px: il retro non sarebbe leggibile, quindi
-     niente strappo e si torna alla scheda a comparsa (vedi JS). */
-  .film-back,
-  .poster-remnant { display: none; }
-
-  /* Stessa specificita' delle varianti .rip-N, ma piu' in basso nel foglio. */
-  .film-card .film-poster,
-  .film-card .poster-remnant,
-  .film-card .poster-piece {
-    clip-path: none;
-    filter: none;
-  }
-
-  .poster-remnant::after,
-  .film-poster::before { display: none; }
-
-  .film-card.torn .film-poster {
-    transform: none;
-    opacity: 1;
-    visibility: visible;
-  }
-
   .card-body {
     padding: 12px;
   }
@@ -1556,12 +1527,11 @@ body::after {
   function closePoster() { overlay.close(); }
 
   // Strappo del poster: il pezzo vola via e scopre il retro (regia, durata,
-  // trama). Solo da 769px in su — sotto, il poster e' alto ~170px e il retro
-  // non sarebbe leggibile, quindi resta la scheda a comparsa qui sopra.
-  var mqTear = window.matchMedia('(min-width: 769px)');
-
+  // trama). Anche su mobile, dove nel carosello il poster e' grande quanto
+  // su desktop. Senza retro (niente trama ne' regia) resta la scheda a
+  // comparsa qui sopra.
   function isTearable(card) {
-    return mqTear.matches && card.querySelector('.film-back') !== null;
+    return card.querySelector('.film-back') !== null;
   }
 
   function setTorn(card, torn) {
@@ -1580,10 +1550,6 @@ body::after {
   function closeAllTorn() {
     document.querySelectorAll('.film-card.torn').forEach(function(c) { setTorn(c, false); });
   }
-
-  // Scendendo sotto la soglia mobile il CSS rimette a posto il poster, ma la
-  // classe .torn (e aria-expanded) resterebbe: si richiude tutto.
-  mqTear.addEventListener('change', closeAllTorn);
 
   document.addEventListener('keydown', function(e) {
     if (e.key !== 'Escape') return;
