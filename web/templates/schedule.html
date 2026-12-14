@@ -366,8 +366,10 @@ body::after {
 
 /* Niente sollevamento in hover: si accenna lo scollamento lungo la piega,
    che e' anche l'unico invito rimasto a strappare. */
-.film-card:hover .piece-remnant {
-  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.4));
+@media (hover: hover) {
+  .film-card:hover .piece-remnant {
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.4));
+  }
 }
 
 /* Il pezzo strappato esce dai bordi della card: chi e' aperto sta sopra. */
@@ -411,12 +413,14 @@ body::after {
   width: 100%;
   aspect-ratio: 2/3;
   border-bottom: 2px solid var(--border-hard);
-  /* Nero e non bianco, con 1px di nero anche verso il bordo della card: la
-     card e' ruotata e i lembi sono livelli separati (filtro + clip-path),
-     quindi lungo i bordi l'anti-aliasing della GPU lascia filtrare a
-     tratti quello che c'e' sotto. Sulla grafite il chiaro si vedeva come
-     un tratteggio bianco; cosi' le fessure sono nere come il bordo. */
-  background-color: var(--border-hard);
+  /* Sotto i due lembi c'e' il poster stesso: lungo la linea di strappo i
+     due clip-path combaciano solo a meno dell'anti-aliasing, e dalla
+     fessura filtrava il fondo (una linea frastagliata chiara o scura sul
+     poster). Cosi' dalla fessura si vede la stessa immagine. A card
+     strappata il retro (.film-back) copre tutto. Senza poster resta il
+     bianco dei lembi. Il bordo nero di 1px copre lo stesso effetto verso
+     il bordo della card, che e' ruotata. */
+  background: #fff var(--poster, none) center / cover no-repeat;
   box-shadow: 0 0 0 1px var(--border-hard);
 }
 
@@ -473,7 +477,6 @@ body::after {
 
 .piece-remnant {
   z-index: 3;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.28));
 }
 
 /* Strappato: il moncone resta incollato al muro e fa ombra sul retro. */
@@ -483,7 +486,6 @@ body::after {
 
 .piece-sheet {
   z-index: 2;
-  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.22));
   transition: filter 0.72s ease;
 }
 
