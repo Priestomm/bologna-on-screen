@@ -1228,6 +1228,28 @@ body::after {
     return el ? el.innerHTML : '';
   }
 
+  // Menu rigenerati dal frammento: voce attiva e testo del bottone. La
+  // voce "all" ha un'etichetta propria (es. "// FILM" invece di "// TUTTI I FILM").
+  function activeValue(menu, attr) {
+    var item = menu && menu.querySelector('.dropdown-item.active');
+    return item ? item.dataset[attr] : 'all';
+  }
+
+  function selectItem(f, value) {
+    if (!f.menu) return;
+    var items = f.menu.querySelectorAll('.dropdown-item');
+    var item = [].filter.call(items, function(i) { return i.dataset[f.attr] === value; })[0]
+      || f.menu.querySelector('[data-' + f.attr + '="all"]');
+    items.forEach(function(i) { i.classList.remove('active'); });
+    if (!item) return;
+    item.classList.add('active');
+    if (f.label) {
+      f.label.textContent = item.dataset[f.attr] === 'all'
+        ? f.allText
+        : f.prefix + item.textContent.trim().toUpperCase();
+    }
+  }
+
   function loadDay(dateStr, pushHistory) {
     return fetch('/partials/' + dateStr)
       .then(function(r) {
@@ -1235,6 +1257,13 @@ body::after {
         return r.text();
       })
       .then(function(html) {
+        // Letto prima di riscrivere menu e griglia (vedi piu' sotto).
+        var sameDay = dateStr === currentDate;
+        var kept = {
+          hour: activeValue(hourMenu, 'hour'),
+          scrollLeft: document.getElementById('filmGrid').scrollLeft,
+        };
+        filterMenus.forEach(function(f) { kept[f.attr] = activeValue(f.menu, f.attr); });
         var tmp = document.createElement('template');
         tmp.innerHTML = html;
         document.getElementById('dayHeader').innerHTML = slotHtml(tmp.content, 'day-header');
@@ -1251,22 +1280,32 @@ body::after {
         var heroDay = document.getElementById('heroDay');
         if (daySlot && heroDay) heroDay.textContent = daySlot.textContent;
 
-        // I filtri cinema/genere si resettano su "Tutti" ad ogni cambio
-        // giorno (le voci sono rigenerate e potrebbero non includere piu'
-        // la selezione precedente). Il filtro orario non dipende dal
-        // frammento ma si resetta comunque, cosi' non nasconde film del
-        // nuovo giorno senza che l'utente se ne accorga.
-        if (filterLabel) filterLabel.textContent = '\u25A0 TUTTI I CINEMA';
-        if (genreLabel) genreLabel.textContent = '// TUTTI I GENERI';
-        if (filmLabel) filmLabel.textContent = '// FILM';
-        if (hourLabel) hourLabel.textContent = '// ORARIO';
+        // Cambio giorno: tutti i filtri tornano su "Tutti" (le voci sono
+        // rigenerate e potrebbero non includere piu' la selezione; l'orario
+        // si azzera comunque, cosi' non nasconde film del nuovo giorno senza
+        // che l'utente se ne accorga) e il carosello riparte dalla prima card.
+        // Auto-refresh dello stesso giorno: si tiene quello che l'utente ha
+        // scelto, voce per voce finche' esiste ancora, e la posizione del
+        // carosello, altrimenti ogni 15 minuti la pagina gli salterebbe sotto.
+        filterMenus.forEach(function(f) {
+          selectItem(f, sameDay ? kept[f.attr] : 'all');
+        });
         if (hourMenu) {
+          var hourItem = hourMenu.querySelector('[data-hour="' + (sameDay ? kept.hour : '00:00') + '"]')
+            || hourMenu.querySelector('[data-hour="00:00"]');
           hourMenu.querySelectorAll('.dropdown-item').forEach(function(i) { i.classList.remove('active'); });
-          var hourDefault = hourMenu.querySelector('[data-hour="00:00"]');
-          if (hourDefault) hourDefault.classList.add('active');
+          if (hourItem) hourItem.classList.add('active');
+          if (hourLabel) hourLabel.textContent = hourItem && hourItem.dataset.hour !== '00:00'
+            ? '// ' + hourItem.textContent.trim().toUpperCase()
+            : '// ORARIO';
         }
 
         applyFilters();
+        if (sameDay) {
+          var gridAfter = document.getElementById('filmGrid');
+          gridAfter.scrollLeft = kept.scrollLeft;
+          updateCounter();
+        }
 
         if (pushHistory) history.pushState({date: dateStr}, '', '/' + dateStr);
         document.querySelectorAll('.date-card').forEach(function(card) {
@@ -1319,6 +1358,11 @@ body::after {
   var hourLabel = document.getElementById('hourLabel');
   var filmMenu = document.getElementById('filmMenu');
   var filmLabel = document.getElementById('filmLabel');
+  var filterMenus = [
+    { menu: filterMenu, label: filterLabel, attr: 'filter', prefix: '\u25A0 ', allText: '\u25A0 TUTTI I CINEMA' },
+    { menu: genreMenu, label: genreLabel, attr: 'genre', prefix: '// ', allText: '// TUTTI I GENERI' },
+    { menu: filmMenu, label: filmLabel, attr: 'film', prefix: '// ', allText: '// FILM' },
+  ];
 
   if (filmMenu) {
     filmMenu.addEventListener('click', function(e) {
