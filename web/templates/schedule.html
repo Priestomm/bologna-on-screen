@@ -477,6 +477,16 @@ body::after {
   flex-direction: column;
   gap: 6px;
   overflow-y: auto;
+  /* Nascosto finche' il poster e' intero: e' color carta, e sul margine
+     della card ruotata affiorava come un filo bianco tra poster e bordo.
+     Richiudendo aspetta che il pezzo sia tornato al suo posto (0.72s). */
+  visibility: hidden;
+  transition: visibility 0s linear 0.72s;
+}
+
+.film-card.torn .film-back {
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .film-back-row {
