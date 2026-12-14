@@ -25,6 +25,9 @@ logger = get_logger("scrapers.tmdb")
 
 _TMDB_SEARCH_URL = "https://api.themoviedb.org/3/search/movie"
 _CACHE_TTL_DAYS = 7
+# I "non trovato" scadono prima: un film appena uscito puo' comparire su
+# TMDb nel giro di qualche giorno.
+_NOT_FOUND_TTL_DAYS = 1
 
 _TMDB_GENRES: dict[int, str] = {
     28: "Azione",
@@ -89,6 +92,12 @@ class TmdbClient:
     def enabled(self) -> bool:
         return bool(self._api_key)
 
+    def _safe(self, exc: Exception) -> str:
+        """Testo dell'eccezione senza la API key: `requests` mette nel
+        messaggio l'URL completo, query string (e quindi chiave) compresa."""
+        text = str(exc)
+        return text.replace(self._api_key, "***") if self._api_key else text
+
     # ---- cache -------------------------------------------------------
 
     def _init_schema(self) -> None:
@@ -148,9 +157,13 @@ class TmdbClient:
             return None
         rating, tmdb_title, genres, poster_path, overview, runtime, fetched_at = row
         age_days = (time.time() - fetched_at) / 86400
+        # Senza tmdb_title e' un "non trovato": vale come risposta (TTL piu'
+        # corto), altrimenti ogni refresh rifarebbe la ricerca su TMDb.
+        if not tmdb_title:
+            return None if age_days > _NOT_FOUND_TTL_DAYS else (None, "", "", "", "", 0)
         if age_days > _CACHE_TTL_DAYS:
             return None
-        # Entry vecchie senza poster_path: trattare come cache miss
+        # Entry vecchie (con match) senza poster_path: trattare come cache miss
         if not poster_path:
             return None
         return (
@@ -220,7 +233,7 @@ class TmdbClient:
             resp.raise_for_status()
             data = resp.json()
         except Exception as exc:  # noqa: BLE001
-            logger.warning("TMDb search fallito per '%s': %s", query, exc)
+            logger.warning("TMDb search fallito per '%s': %s", query, self._safe(exc))
             return []
         return data.get("results", [])
 
@@ -329,7 +342,9 @@ class TmdbClient:
                 details = resp.json()
                 runtime = details.get("runtime", 0) or 0
             except Exception as exc:  # noqa: BLE001
-                logger.debug("TMDb details fallito per id %s: %s", tmdb_id, exc)
+                logger.debug(
+                    "TMDb details fallito per id %s: %s", tmdb_id, self._safe(exc)
+                )
 
         self._cache_put(
             cache_key, title, rating, tmdb_title, genres, poster_path, overview, runtime
