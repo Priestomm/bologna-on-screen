@@ -1065,10 +1065,10 @@ body::after {
   box-shadow: 1px 1px 0px rgba(0, 0, 0, 0.35);
 }
 
-.sticker-neon { width: 590.5px; margin-left: -180.4px; margin-top: 421.2px; transform: rotate(8deg); }
+.sticker-neon { width: 590.5px; margin-left: -190.8px; margin-top: 779.8px; transform: rotate(8deg); }
 .sticker-neon::after { left: 15%; background: #000; transform: rotate(-8deg); }
 
-.sticker-aguirre { width: 689.4px; margin-left: -220.6px; margin-top: -1010.8px; transform: rotate(-7deg); }
+.sticker-aguirre { width: 689.4px; margin-left: -225.7px; margin-top: -1151.3px; transform: rotate(-7deg); }
 .sticker-aguirre::after { left: 40%; background: #FF3500; transform: rotate(-4deg); }
 
 .sticker-lighthouse { width: 600px; margin-left: 1097.6px; margin-top: -161px; transform: rotate(15deg); }
@@ -1083,10 +1083,10 @@ body::after {
 .sticker-ran { width: 888.6px; margin-right: -98.8px; margin-top: -7.1px; transform: rotate(-5deg); }
 .sticker-ran::after { left: 55%; background: #FF3500; transform: rotate(6deg); }
 
-.sticker-space { width: 560px; margin-right: -97.7px; margin-top: -1367.7px; transform: rotate(-3deg); }
+.sticker-space { width: 560px; margin-right: -186.9px; margin-top: -1403px; transform: rotate(-3deg); }
 .sticker-space::after { left: 50%; background: #000; transform: rotate(-6deg); }
 
-.sticker-rohmer { width: 716.9px; margin-right: 889.2px; margin-top: -549.3px; transform: rotate(-12deg); }
+.sticker-rohmer { width: 716.9px; margin-right: 889.2px; margin-top: -584.4px; transform: rotate(-12deg); }
 .sticker-rohmer::after { left: 30%; background: #000; transform: rotate(-5deg); }
 
 .sticker-travolti { width: 527.7px; margin-right: -118.3px; margin-top: 756.4px; transform: rotate(9deg); }
@@ -1103,10 +1103,10 @@ body::after {
 .sticker-shingodzilla { position: absolute; top: 65%; }
 .sticker-carodiario { position: absolute; top: 62%; }
 
-.sticker-madgod { width: 449.2px; margin-right: -85.8px; margin-top: -359.6px; transform: rotate(4deg); }
+.sticker-madgod { width: 449.2px; margin-right: -84.2px; margin-top: -219.5px; transform: rotate(4deg); }
 .sticker-madgod::after { left: 35%; background: #FF3500; transform: rotate(-5deg); }
 
-.sticker-shingodzilla { width: 695px; margin-right: -130px; margin-top: 111.4px; transform: rotate(-3deg); }
+.sticker-shingodzilla { width: 695px; margin-right: -130px; margin-top: 28.6px; transform: rotate(-3deg); }
 .sticker-shingodzilla::after { left: 40%; background: #000; transform: rotate(-7deg); }
 
 .sticker-carodiario { width: 520.6px; margin-left: -124.4px; margin-top: -517.4px; transform: rotate(-4deg); }
@@ -1785,7 +1785,10 @@ body::after {
       for (var j = i + 1; j < shown.length; j++) {
         var ix = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
         var iy = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
-        if (ix > TOLLERANZA && iy > TOLLERANZA) flag(worse(el, shown[j]));
+        // I rettangoli sono quelli dritti attorno a sticker ruotati: su quelli
+        // grandi gli angoli vuoti si toccano ben prima degli sticker veri.
+        var minIy = Math.max(TOLLERANZA, Math.min(rects[i].height, rects[j].height) * 0.12);
+        if (ix > TOLLERANZA && iy > minIy) flag(worse(el, shown[j]));
       }
     });
     return bad;
