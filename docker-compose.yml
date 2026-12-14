@@ -11,6 +11,12 @@
 x-common: &common
   build: .
   restart: unless-stopped
+  # La VM ha ~1 GB di RAM: se un container cresce oltre il limite viene
+  # ucciso e riavviato solo lui, invece di mandare in swap/OOM tutta la
+  # macchina (sito, SSH e nginx compresi). memswap_limit uguale a mem_limit
+  # = niente swap per il container: senza, Docker gliene concede altrettanto.
+  mem_limit: 300m
+  memswap_limit: 300m
   env_file: .env
   volumes:
     - ./data:/app/data
