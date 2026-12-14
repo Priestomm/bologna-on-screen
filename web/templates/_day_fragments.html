@@ -22,6 +22,15 @@
 {% endfor %}
 {%- endmacro %}
 
+{# data-film usa lo stesso valore di data-title della card (titolo in
+   minuscolo): applyFilters() li confronta per uguaglianza. #}
+{% macro film_items(films) -%}
+<button class="dropdown-item active" data-film="all">Tutti i film</button>
+{% for titolo in films|map(attribute='titolo')|unique|sort(case_sensitive=false) %}
+<button class="dropdown-item" data-film="{{ titolo|lower }}">{{ titolo }}</button>
+{% endfor %}
+{%- endmacro %}
+
 {% macro film_grid(films) -%}
 {% if films %}
   {% for film in films %}
@@ -116,6 +125,11 @@
 
     </article>
   {% endfor %}
+  {# Mostrato da applyFilters() quando i filtri non lasciano nessuna card. #}
+  <div class="empty-state filter-empty" hidden>
+    <h3>// NESSUN FILM</h3>
+    <p>Nessun film corrisponde ai filtri scelti.</p>
+  </div>
 {% else %}
   <div class="empty-state">
     <h3>// NESSUNA PROGRAMMAZIONE</h3>

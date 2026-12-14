@@ -15,6 +15,13 @@
 {% if seo.robots %}<meta name="robots" content="{{ seo.robots }}">
 {% endif %}
 <meta name="theme-color" content="#FF3500">
+{# Prima del CSS, cosi' chi ha scelto il tema chiaro non vede un lampo
+   scuro. try/catch: con i cookie bloccati localStorage lancia. #}
+<script>
+  try {
+    if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+  } catch (e) {}
+</script>
 <link rel="canonical" href="{{ seo.canonical }}">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 
@@ -59,6 +66,22 @@
   --border-hard: #000000;
   /* Bianco della carta che affiora lungo lo strappo. */
   --paper-edge: #FFFFFF;
+  /* Il muro su cui sono incollati i volantini: nero antracite.
+     Testi e linee che ci stanno sopra direttamente (non dentro card o
+     bottoni) usano --ink-wall / --line-wall. */
+  --bg-wall: #232527;
+  --ink-wall: #B9BABD;
+  --line-wall: #E2DFD8;
+  --dash-wall: var(--ink-wall);
+}
+
+/* Tema chiaro (bottone CHIARO/SCURO nell'header): muro beige con aloni
+   arancioni. Card e bottoni sono di carta in entrambi i temi. */
+:root[data-theme="light"] {
+  --bg-wall: #E6E2DD;
+  --ink-wall: var(--text-gray);
+  --line-wall: #000000;
+  --dash-wall: #000000;
 }
 
 html {
@@ -66,13 +89,12 @@ html {
 }
 
 body {
-  background-color: #e6e2dd;
+  background-color: var(--bg-wall);
   background-attachment: fixed;
-  background-image:
-    radial-gradient(circle at 10% 10%, rgba(255, 53, 0, 0.12) 0%, transparent 50%),
-    radial-gradient(circle at 90% 15%, rgba(0, 0, 0, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 20% 85%, rgba(0, 0, 0, 0.06) 0%, transparent 40%),
-    radial-gradient(circle at 80% 90%, rgba(255, 53, 0, 0.08) 0%, transparent 55%);
+  /* Nero antracite con una grana fine, appena accennata. Sta nello sfondo
+     del body, quindi resta sul muro e non copre le card. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.1 -0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
   color: var(--text-black);
   padding: 20px 16px;
   max-width: 1400px;
@@ -85,16 +107,31 @@ body {
 body::before {
   content: '';
   position: absolute;
-  inset: 0;
+  /* Largo quanto la finestra e non quanto il body (max 1400px), altrimenti
+     sugli schermi larghi si vedono due fasce laterali senza grana. */
+  inset: 0 calc(50% - 50vw);
   pointer-events: none;
   z-index: 9999;
   opacity: 0.35;
-  mix-blend-mode: multiply;
+  /* overlay e non multiply: sul muro scuro multiply renderebbe la grana
+     invisibile, overlay la fa affiorare sia sul nero sia sulla carta. */
+  mix-blend-mode: overlay;
   filter: contrast(150%) brightness(95%);
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 256px 256px;
 }
+
+[data-theme="light"] body {
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(255, 53, 0, 0.12) 0%, transparent 50%),
+    radial-gradient(circle at 90% 15%, rgba(0, 0, 0, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 20% 85%, rgba(0, 0, 0, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(255, 53, 0, 0.08) 0%, transparent 55%);
+  background-size: auto;
+}
+
+[data-theme="light"] body::before { mix-blend-mode: multiply; }
 
 body::after {
   content: '';
@@ -118,7 +155,7 @@ body::after {
   justify-content: space-between;
   align-items: center;
   padding-bottom: 20px;
-  border-bottom: 2px solid var(--border-hard);
+  border-bottom: 2px solid var(--line-wall);
   margin-bottom: 20px;
   flex-wrap: wrap;
   gap: 12px;
@@ -154,7 +191,15 @@ body::after {
 
 .nav { display: flex; gap: 8px; }
 
-.nav a {
+/* Il bottone dice il tema a cui si passa. Lo decide il CSS e non il JS,
+   cosi' e' giusto gia' al primo disegno della pagina. */
+.theme-toggle { cursor: pointer; }
+.theme-toggle .to-dark,
+[data-theme="light"] .theme-toggle .to-light { display: none; }
+[data-theme="light"] .theme-toggle .to-dark { display: inline; }
+
+.nav a,
+.theme-toggle {
   color: var(--text-black);
   text-decoration: none;
   font-size: 0.8rem;
@@ -166,7 +211,8 @@ body::after {
   box-shadow: 2px 2px 0px #000;
 }
 
-.nav a:hover {
+.nav a:hover,
+.theme-toggle:hover {
   background: var(--accent-orange);
   border-color: var(--accent-orange);
   box-shadow: 1px 1px 0px #000;
@@ -180,7 +226,7 @@ body::after {
   font-size: 1.1rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--text-gray);
+  color: var(--ink-wall);
   letter-spacing: -0.5px;
 }
 
@@ -321,7 +367,7 @@ body::after {
 /* === DAY HEADER === */
 .day-header {
   font-size: 0.8rem;
-  color: var(--text-gray);
+  color: var(--ink-wall);
   text-transform: uppercase;
   margin-bottom: 20px;
   font-weight: 700;
@@ -343,7 +389,10 @@ body::after {
   --tilt: 0deg;
   position: relative;
   z-index: 1;
-  background: var(--surface-card);
+  /* Nera come il bordo: la carta la mette .card-body. La card e' ruotata e
+     WebKit smussa ogni strato per conto suo, quindi un fondo chiaro a
+     contatto col bordo affiora a tratti come un tratteggio bianco. */
+  background: var(--border-hard);
   border: 2px solid var(--border-hard);
   display: flex;
   flex-direction: column;
@@ -355,8 +404,10 @@ body::after {
 
 /* Niente sollevamento in hover: si accenna lo scollamento lungo la piega,
    che e' anche l'unico invito rimasto a strappare. */
-.film-card:hover .piece-remnant {
-  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.4));
+@media (hover: hover) {
+  .film-card:hover .piece-remnant {
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.4));
+  }
 }
 
 /* Il pezzo strappato esce dai bordi della card: chi e' aperto sta sopra. */
@@ -400,7 +451,12 @@ body::after {
   width: 100%;
   aspect-ratio: 2/3;
   border-bottom: 2px solid var(--border-hard);
-  background-color: #fff;
+  /* Sotto i due lembi c'e' il poster stesso: lungo la linea di strappo i
+     clip-path combaciano solo a meno dell'anti-aliasing, e dalla fessura
+     si deve vedere la stessa immagine. Il fondo e' nero, non bianco, per
+     lo stesso motivo di .film-card. */
+  background: var(--border-hard) var(--poster, none) center / cover no-repeat;
+  box-shadow: 0 0 0 1px var(--border-hard);
 }
 
 .film-poster-zone:has(:focus-visible) {
@@ -419,6 +475,16 @@ body::after {
   flex-direction: column;
   gap: 6px;
   overflow-y: auto;
+  /* Nascosto finche' il poster e' intero: e' color carta, e sul margine
+     della card ruotata affiorava come un filo bianco tra poster e bordo.
+     Richiudendo aspetta che il pezzo sia tornato al suo posto (0.72s). */
+  visibility: hidden;
+  transition: visibility 0s linear 0.72s;
+}
+
+.film-card.torn .film-back {
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .film-back-row {
@@ -456,7 +522,6 @@ body::after {
 
 .piece-remnant {
   z-index: 3;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.28));
 }
 
 /* Strappato: il moncone resta incollato al muro e fa ombra sul retro. */
@@ -466,7 +531,6 @@ body::after {
 
 .piece-sheet {
   z-index: 2;
-  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.22));
   transition: filter 0.72s ease;
 }
 
@@ -481,7 +545,8 @@ body::after {
   inset: 0;
   display: block;
   background-image: var(--poster, none);
-  background-color: #fff;
+  /* Esplicito: .film-poster e' un <button>, di suo grigio chiaro. */
+  background-color: transparent;
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -490,6 +555,11 @@ body::after {
   cursor: pointer;
   pointer-events: auto;
 }
+
+/* Bianchi solo senza poster: sotto un'immagine il bianco affiorerebbe
+   lungo i bordi e la linea di strappo. */
+.film-poster-zone:not([style]) .poster-remnant,
+.film-poster-zone:not([style]) .film-poster { background-color: #fff; }
 
 /* Anima bianca della carta lungo lo strappo: una fascia ritagliata dalla
    stessa linea spostata di mezzo punto, quindi segue esattamente il bordo.
@@ -615,6 +685,7 @@ body::after {
 
 .genre-chip {
   background: var(--surface-card);
+  background-clip: padding-box;
   color: var(--text-black);
   border: 1px solid var(--border-hard);
   font-size: 0.6rem;
@@ -623,6 +694,8 @@ body::after {
 }
 
 .card-body {
+  flex: 1;
+  background: var(--surface-card);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -694,6 +767,7 @@ body::after {
 
 .film-time {
   background: #fff;
+  background-clip: padding-box;
   color: var(--text-black);
   border: 2px solid var(--border-hard);
   box-shadow: 2px 2px 0px #000;
@@ -731,17 +805,17 @@ body::after {
   grid-column: 1 / -1;
   text-align: center;
   padding: 60px 20px;
-  border: 2px dashed var(--border-hard);
-  color: var(--text-gray);
+  border: 2px dashed var(--dash-wall);
+  color: var(--ink-wall);
   text-transform: uppercase;
 }
 
 .footer {
-  border-top: 3px solid #000;
+  border-top: 3px solid var(--line-wall);
   padding: 20px 0;
   text-align: center;
   font-size: 0.7rem;
-  color: var(--text-gray);
+  color: var(--ink-wall);
   text-transform: uppercase;
 }
 
@@ -856,65 +930,39 @@ body::after {
     padding: 0;
   }
 
+  /* Carosello: una riga sola che scorre col dito, ogni card si aggancia al
+     centro e ai lati si intravedono le vicine. Il padding verticale lascia
+     spazio a nastro e rotazione, che overflow-x: auto altrimenti taglia. */
   .film-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin: 0 -8px;
+    padding: 18px 7.5vw 16px;
+    align-items: flex-start;
   }
 
+  .film-grid::-webkit-scrollbar { display: none; }
+
   .film-card {
-    flex-direction: row;
-    --tilt: 0deg;
+    flex: 0 0 85vw;
+    max-width: 360px;
+    scroll-snap-align: center;
   }
+
+  .film-grid .empty-state { flex: 0 0 100%; }
 
   .film-card:hover { transform: none; }
 
-  .card-tape {
-    width: 58px;
-    height: 17px;
-    top: -8px;
-    margin-left: -29px;
-  }
-
-  /* Qui il poster e' alto ~170px: il retro non sarebbe leggibile, quindi
-     niente strappo e si torna alla scheda a comparsa (vedi JS). */
-  .film-poster-zone {
-    width: 115px;
-    aspect-ratio: 2/3;
-    flex-shrink: 0;
-    border-bottom: none;
-    border-right: 2px solid var(--border-hard);
-  }
-
-  .film-back,
-  .poster-remnant { display: none; }
-
-  /* Stessa specificita' delle varianti .rip-N, ma piu' in basso nel foglio. */
-  .film-card .film-poster,
-  .film-card .poster-remnant,
-  .film-card .poster-piece {
-    clip-path: none;
-    filter: none;
-  }
-
-  .poster-remnant::after,
-  .film-poster::before { display: none; }
-
-  .film-card.torn .film-poster {
-    transform: none;
-    opacity: 1;
-    visibility: visible;
-  }
-
-  .film-rating { display: none; }
-  .film-genres-overlay { display: none; }
-
   .card-body {
-    flex: 1;
-    min-width: 0;
-    padding: 10px;
+    padding: 12px;
   }
 
-  .title-tape { font-size: 0.85rem; }
+  .title-tape { font-size: 0.95rem; }
 
   .film-time {
     padding: 8px 10px;
@@ -1017,35 +1065,52 @@ body::after {
   box-shadow: 1px 1px 0px rgba(0, 0, 0, 0.35);
 }
 
-.sticker-neon { width: 500px; margin-left: -177.5px; margin-top: 430.2px; transform: rotate(8deg); }
+.sticker-neon { width: 590.5px; margin-left: -190.8px; margin-top: 779.8px; transform: rotate(8deg); }
 .sticker-neon::after { left: 15%; background: #000; transform: rotate(-8deg); }
 
-.sticker-aguirre { width: 538.1px; margin-left: -249.9px; margin-top: -749.5px; transform: rotate(-7deg); }
+.sticker-aguirre { width: 689.4px; margin-left: -225.7px; margin-top: -1151.3px; transform: rotate(-7deg); }
 .sticker-aguirre::after { left: 40%; background: #FF3500; transform: rotate(-4deg); }
 
 .sticker-lighthouse { width: 600px; margin-left: 1097.6px; margin-top: -161px; transform: rotate(15deg); }
 .sticker-lighthouse::after { left: 20%; background: #FF3500; transform: rotate(9deg); }
 
-.sticker-cabinet { width: 615.6px; margin-left: -203px; margin-top: -637.9px; transform: rotate(-5deg); }
+.sticker-cabinet { width: 629.9px; margin-left: -203px; margin-top: -637.9px; transform: rotate(-5deg); }
 .sticker-cabinet::after { left: 30%; background: #000; transform: rotate(5deg); }
 
-.sticker-princess { width: 500px; margin-left: -157px; margin-top: -575.8px; transform: rotate(6deg); }
+.sticker-princess { width: 619.6px; margin-left: -157px; margin-top: -575.8px; transform: rotate(6deg); }
 .sticker-princess::after { left: 25%; background: #FF3500; transform: rotate(4deg); }
 
-.sticker-ran { width: 887px; margin-right: -98.8px; margin-top: -7.1px; transform: rotate(-5deg); }
+.sticker-ran { width: 888.6px; margin-right: -98.8px; margin-top: -7.1px; transform: rotate(-5deg); }
 .sticker-ran::after { left: 55%; background: #FF3500; transform: rotate(6deg); }
 
-.sticker-space { width: 560px; margin-right: -97.7px; margin-top: -1367.7px; transform: rotate(-3deg); }
+.sticker-space { width: 560px; margin-right: -186.9px; margin-top: -1403px; transform: rotate(-3deg); }
 .sticker-space::after { left: 50%; background: #000; transform: rotate(-6deg); }
 
-.sticker-rohmer { width: 716.9px; margin-right: 994.1px; margin-top: -652.6px; transform: rotate(-12deg); }
+.sticker-rohmer { width: 716.9px; margin-right: 889.2px; margin-top: -584.4px; transform: rotate(-12deg); }
 .sticker-rohmer::after { left: 30%; background: #000; transform: rotate(-5deg); }
 
-.sticker-travolti { width: 480px; margin-right: -118.3px; margin-top: 756.4px; transform: rotate(9deg); }
+.sticker-travolti { width: 527.7px; margin-right: -118.3px; margin-top: 756.4px; transform: rotate(9deg); }
 .sticker-travolti::after { left: 35%; background: #000; transform: rotate(7deg); }
 
-.sticker-portrait { width: 578.7px; margin-right: -138.6px; margin-top: -1316.2px; transform: rotate(-8deg); }
+.sticker-portrait { width: 729.5px; margin-right: -138.6px; margin-top: -1316.2px; transform: rotate(-8deg); }
 .sticker-portrait::after { left: 45%; background: #000; transform: rotate(-10deg); }
+
+/* Fuori dal flusso della colonna: aggiunti in flusso avrebbero spostato tutti
+   gli altri. top e' in percentuale cosi' salgono e scendono con l'altezza della
+   pagina come quelli in flusso (che altrimenti li raggiungerebbero nei giorni
+   con meno film); margin-top e' lo scarto da li', regolabile con ?stickers=edit. */
+.sticker-madgod { position: absolute; top: 37%; }
+.sticker-shingodzilla { position: absolute; top: 65%; }
+.sticker-carodiario { position: absolute; top: 62%; }
+
+.sticker-madgod { width: 449.2px; margin-right: -84.2px; margin-top: -219.5px; transform: rotate(4deg); }
+.sticker-madgod::after { left: 35%; background: #FF3500; transform: rotate(-5deg); }
+
+.sticker-shingodzilla { width: 695px; margin-right: -130px; margin-top: 28.6px; transform: rotate(-3deg); }
+.sticker-shingodzilla::after { left: 40%; background: #000; transform: rotate(-7deg); }
+
+.sticker-carodiario { width: 520.6px; margin-left: -124.4px; margin-top: -517.4px; transform: rotate(-4deg); }
+.sticker-carodiario::after { left: 30%; background: #FF3500; transform: rotate(5deg); }
 
 .sticker-off { display: none; }
 
@@ -1094,6 +1159,9 @@ body::after {
   .sticker-rohmer { width: 90px; margin-right: 2%; }
   .sticker-travolti { width: 75px; margin-right: 6px; }
   .sticker-portrait { width: 85px; margin-right: 3%; }
+  .sticker-madgod { width: 75px; margin-right: 6px; margin-top: 0; }
+  .sticker-shingodzilla { width: 90px; margin-right: 6px; margin-top: 0; }
+  .sticker-carodiario { width: 75px; margin-left: 6px; margin-top: 0; }
 
   .sticker::after {
     height: 9px;
@@ -1118,6 +1186,7 @@ body::after {
       <a href="/">OGGI</a>
       <a href="https://t.me/bolocinescraperbot" target="_blank">TELEGRAM</a>
       <a href="/docs">API</a>
+      <button type="button" class="theme-toggle" id="themeToggle"><span class="visually-hidden">Passa al tema </span><span class="to-light">CHIARO</span><span class="to-dark">SCURO</span></button>
     </nav>
   </header>
 
@@ -1152,6 +1221,18 @@ body::after {
       </button>
       <div class="dropdown-menu" id="filterMenu">
         {{ day.filter_items(cinema_names) }}
+      </div>
+    </div>
+
+    {# Sempre presente (anche senza film): loadDay() riscrive #filmMenu
+       a ogni cambio giorno, e un giorno vuoto puo' precederne uno pieno. #}
+    <div class="filter-wrapper" id="filmWrapper">
+      <button class="filter-btn" id="filmToggle">
+        <span id="filmLabel">// FILM</span>
+        <span>▾</span>
+      </button>
+      <div class="dropdown-menu" id="filmMenu">
+        {{ day.film_items(films) }}
       </div>
     </div>
 
@@ -1229,6 +1310,28 @@ body::after {
     return el ? el.innerHTML : '';
   }
 
+  // Menu rigenerati dal frammento: voce attiva e testo del bottone. La
+  // voce "all" ha un'etichetta propria (es. "// FILM" invece di "// TUTTI I FILM").
+  function activeValue(menu, attr) {
+    var item = menu && menu.querySelector('.dropdown-item.active');
+    return item ? item.dataset[attr] : 'all';
+  }
+
+  function selectItem(f, value) {
+    if (!f.menu) return;
+    var items = f.menu.querySelectorAll('.dropdown-item');
+    var item = [].filter.call(items, function(i) { return i.dataset[f.attr] === value; })[0]
+      || f.menu.querySelector('[data-' + f.attr + '="all"]');
+    items.forEach(function(i) { i.classList.remove('active'); });
+    if (!item) return;
+    item.classList.add('active');
+    if (f.label) {
+      f.label.textContent = item.dataset[f.attr] === 'all'
+        ? f.allText
+        : f.prefix + item.textContent.trim().toUpperCase();
+    }
+  }
+
   function loadDay(dateStr, pushHistory) {
     return fetch('/partials/' + dateStr)
       .then(function(r) {
@@ -1236,11 +1339,19 @@ body::after {
         return r.text();
       })
       .then(function(html) {
+        // Letto prima di riscrivere menu e griglia (vedi piu' sotto).
+        var sameDay = dateStr === currentDate;
+        var kept = {
+          hour: activeValue(hourMenu, 'hour'),
+          scrollLeft: document.getElementById('filmGrid').scrollLeft,
+        };
+        filterMenus.forEach(function(f) { kept[f.attr] = activeValue(f.menu, f.attr); });
         var tmp = document.createElement('template');
         tmp.innerHTML = html;
         document.getElementById('dayHeader').innerHTML = slotHtml(tmp.content, 'day-header');
         document.getElementById('filterMenu').innerHTML = slotHtml(tmp.content, 'filter-items');
         document.getElementById('genreMenu').innerHTML = slotHtml(tmp.content, 'genre-items');
+        document.getElementById('filmMenu').innerHTML = slotHtml(tmp.content, 'film-items');
         document.getElementById('filmGrid').innerHTML = slotHtml(tmp.content, 'grid');
         document.getElementById('updatedAt').innerHTML = slotHtml(tmp.content, 'updated-at');
         // Title e h1 contengono il giorno: senza questo la scheda del
@@ -1251,21 +1362,31 @@ body::after {
         var heroDay = document.getElementById('heroDay');
         if (daySlot && heroDay) heroDay.textContent = daySlot.textContent;
 
-        // I filtri cinema/genere si resettano su "Tutti" ad ogni cambio
-        // giorno (le voci sono rigenerate e potrebbero non includere piu'
-        // la selezione precedente). Il filtro orario non dipende dal
-        // frammento ma si resetta comunque, cosi' non nasconde film del
-        // nuovo giorno senza che l'utente se ne accorga.
-        if (filterLabel) filterLabel.textContent = '\u25A0 TUTTI I CINEMA';
-        if (genreLabel) genreLabel.textContent = '// TUTTI I GENERI';
-        if (hourLabel) hourLabel.textContent = '// ORARIO';
+        // Cambio giorno: tutti i filtri tornano su "Tutti" (le voci sono
+        // rigenerate e potrebbero non includere piu' la selezione; l'orario
+        // si azzera comunque, cosi' non nasconde film del nuovo giorno senza
+        // che l'utente se ne accorga) e il carosello riparte dalla prima card.
+        // Auto-refresh dello stesso giorno: si tiene quello che l'utente ha
+        // scelto, voce per voce finche' esiste ancora, e la posizione del
+        // carosello, altrimenti ogni 15 minuti la pagina gli salterebbe sotto.
+        filterMenus.forEach(function(f) {
+          selectItem(f, sameDay ? kept[f.attr] : 'all');
+        });
         if (hourMenu) {
+          var hourItem = hourMenu.querySelector('[data-hour="' + (sameDay ? kept.hour : '00:00') + '"]')
+            || hourMenu.querySelector('[data-hour="00:00"]');
           hourMenu.querySelectorAll('.dropdown-item').forEach(function(i) { i.classList.remove('active'); });
-          var hourDefault = hourMenu.querySelector('[data-hour="00:00"]');
-          if (hourDefault) hourDefault.classList.add('active');
+          if (hourItem) hourItem.classList.add('active');
+          if (hourLabel) hourLabel.textContent = hourItem && hourItem.dataset.hour !== '00:00'
+            ? '// ' + hourItem.textContent.trim().toUpperCase()
+            : '// ORARIO';
         }
 
         applyFilters();
+        if (sameDay) {
+          var gridAfter = document.getElementById('filmGrid');
+          gridAfter.scrollLeft = kept.scrollLeft;
+        }
 
         if (pushHistory) history.pushState({date: dateStr}, '', '/' + dateStr);
         document.querySelectorAll('.date-card').forEach(function(card) {
@@ -1288,6 +1409,15 @@ body::after {
 
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
+  // Tema chiaro/scuro: la scelta salvata la riapplica lo script nell'<head>.
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    var root = document.documentElement;
+    var light = root.dataset.theme !== 'light';
+    if (light) root.dataset.theme = 'light';
+    else delete root.dataset.theme;
+    try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+  });
+
   // Dropdown toggle
   function setupDropdown(btnId, menuId) {
     var btn = document.getElementById(btnId);
@@ -1303,6 +1433,7 @@ body::after {
   }
   setupDropdown('filterToggle', 'filterMenu');
   setupDropdown('genreToggle', 'genreMenu');
+  setupDropdown('filmToggle', 'filmMenu');
   setupDropdown('hourToggle', 'hourMenu');
 
   // Filtri. filterMenu e genreMenu vengono riscritti ad ogni cambio
@@ -1315,6 +1446,26 @@ body::after {
   var genreLabel = document.getElementById('genreLabel');
   var hourMenu = document.getElementById('hourMenu');
   var hourLabel = document.getElementById('hourLabel');
+  var filmMenu = document.getElementById('filmMenu');
+  var filmLabel = document.getElementById('filmLabel');
+  var filterMenus = [
+    { menu: filterMenu, label: filterLabel, attr: 'filter', prefix: '\u25A0 ', allText: '\u25A0 TUTTI I CINEMA' },
+    { menu: genreMenu, label: genreLabel, attr: 'genre', prefix: '// ', allText: '// TUTTI I GENERI' },
+    { menu: filmMenu, label: filmLabel, attr: 'film', prefix: '// ', allText: '// FILM' },
+  ];
+
+  if (filmMenu) {
+    filmMenu.addEventListener('click', function(e) {
+      var item = e.target.closest('.dropdown-item');
+      if (!item) return;
+      filmMenu.querySelectorAll('.dropdown-item').forEach(function(i) { i.classList.remove('active'); });
+      item.classList.add('active');
+      filmLabel.textContent = item.dataset.film === 'all'
+        ? '// FILM'
+        : '// ' + item.textContent.trim().toUpperCase();
+      applyFilters();
+    });
+  }
 
   if (filterMenu) {
     filterMenu.addEventListener('click', function(e) {
@@ -1372,6 +1523,24 @@ body::after {
     more.textContent = open ? '\u2212 MENO CINEMA' : moreLabel(more.dataset.extra);
   }
 
+  // Dopo ogni filtro o cambio giorno il carosello riparte dalla prima card.
+  function resetCarousel() {
+    var grid = document.getElementById('filmGrid');
+    if (grid) grid.scrollLeft = 0;
+  }
+
+  // Su mobile header, date e filtri riempiono quasi tutto il primo schermo:
+  // all'apertura la pagina parte gia' sul carosello (dalla riga di stato in
+  // giu'), pronta per lo swipe. Non se il browser ha gia' ripristinato una
+  // posizione (ricarica, torna indietro) o se l'URL punta a un'ancora.
+  (function() {
+    if (!window.matchMedia('(max-width: 768px)').matches) return;
+    if (window.scrollY > 0 || location.hash) return;
+    var dayHeader = document.getElementById('dayHeader');
+    if (!dayHeader) return;
+    window.scrollTo(0, dayHeader.getBoundingClientRect().top + window.scrollY - 8);
+  })();
+
   function applyFilters() {
     var activeFilter = document.querySelector('#filterMenu .dropdown-item.active');
     var filter = activeFilter ? activeFilter.dataset.filter : 'all';
@@ -1379,9 +1548,13 @@ body::after {
     var genre = activeGenre ? activeGenre.dataset.genre : 'all';
     var activeHour = document.querySelector('#hourMenu .dropdown-item.active');
     var hour = activeHour ? activeHour.dataset.hour : '00:00';
+    var activeFilm = document.querySelector('#filmMenu .dropdown-item.active');
+    var film = activeFilm ? activeFilm.dataset.film : 'all';
     var cards = document.querySelectorAll('.film-card');
     var parent = document.getElementById('filmGrid');
-    var emptyState = parent.querySelector('.empty-state');
+    // Solo il messaggio dei filtri: quello dei giorni senza programmazione
+    // (.empty-state senza .filter-empty) resta sempre visibile.
+    var emptyState = parent.querySelector('.filter-empty');
     var visible = 0;
     var visibleCards = [];
     cards.forEach(function(card) {
@@ -1407,11 +1580,14 @@ body::after {
       // cinema che era terzo, la card non deve restare senza orari.
       shownRows.forEach(function(row, i) { row.classList.toggle('is-extra', i >= MAX_CINEMAS); });
       updateCinemasMore(card, shownRows.length - MAX_CINEMAS);
-      if (filmHasCinema && filmHasGenre && cardHasVisibleTime) { visibleCards.push(card); visible++; }
+      // Uguaglianza, non includes(): "Alien" non deve far passare "Aliens".
+      var isFilm = (film === 'all' || card.dataset.title === film);
+      if (isFilm && filmHasCinema && filmHasGenre && cardHasVisibleTime) { visibleCards.push(card); visible++; }
     });
     cards.forEach(function(c) { c.style.display = 'none'; });
     visibleCards.forEach(function(c) { c.style.display = ''; });
-    if (emptyState) emptyState.style.display = (visible === 0 && cards.length > 0) ? 'block' : 'none';
+    if (emptyState) emptyState.hidden = visible > 0;
+    resetCarousel();
   }
 
   // Poster overlay
@@ -1459,12 +1635,11 @@ body::after {
   function closePoster() { overlay.close(); }
 
   // Strappo del poster: il pezzo vola via e scopre il retro (regia, durata,
-  // trama). Solo da 769px in su — sotto, il poster e' alto ~170px e il retro
-  // non sarebbe leggibile, quindi resta la scheda a comparsa qui sopra.
-  var mqTear = window.matchMedia('(min-width: 769px)');
-
+  // trama). Anche su mobile, dove nel carosello il poster e' grande quanto
+  // su desktop. Senza retro (niente trama ne' regia) resta la scheda a
+  // comparsa qui sopra.
   function isTearable(card) {
-    return mqTear.matches && card.querySelector('.film-back') !== null;
+    return card.querySelector('.film-back') !== null;
   }
 
   function setTorn(card, torn) {
@@ -1483,10 +1658,6 @@ body::after {
   function closeAllTorn() {
     document.querySelectorAll('.film-card.torn').forEach(function(c) { setTorn(c, false); });
   }
-
-  // Scendendo sotto la soglia mobile il CSS rimette a posto il poster, ma la
-  // classe .torn (e aria-expanded) resterebbe: si richiude tutto.
-  mqTear.addEventListener('change', closeAllTorn);
 
   document.addEventListener('keydown', function(e) {
     if (e.key !== 'Escape') return;
@@ -1566,6 +1737,7 @@ body::after {
 <div class="sticker sticker-lighthouse" data-priority="4"><img src="/static/stickers/lighthouse.webp" width="1435" height="1096" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
 <div class="sticker sticker-cabinet" data-priority="3"><img src="/static/stickers/cabinet.webp" width="576" height="433" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
 <div class="sticker sticker-princess" data-priority="5"><img src="/static/stickers/princess.webp" width="680" height="367" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
+<div class="sticker sticker-carodiario" data-priority="6"><img src="/static/stickers/carodiario.webp" width="753" height="833" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
 </div>
 <div class="sticker-rail sticker-rail-right">
 <div class="sticker sticker-ran" data-priority="1"><img src="/static/stickers/ran.webp" width="1554" height="1012" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
@@ -1573,6 +1745,8 @@ body::after {
 <div class="sticker sticker-rohmer" data-priority="3"><img src="/static/stickers/rohmer.webp" width="584" height="427" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
 <div class="sticker sticker-travolti" data-priority="2"><img src="/static/stickers/travolti.webp" width="1405" height="1119" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
 <div class="sticker sticker-portrait" data-priority="4"><img src="/static/stickers/portrait.webp" width="1474" height="1067" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
+<div class="sticker sticker-madgod" data-priority="6"><img src="/static/stickers/madgod.webp" width="920" height="1079" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
+<div class="sticker sticker-shingodzilla" data-priority="7"><img src="/static/stickers/shingodzilla.webp" width="1107" height="807" alt="" loading="lazy" decoding="async" aria-hidden="true"><div class="sticker-tint"></div></div>
 </div>
 </div>
 
@@ -1587,7 +1761,7 @@ body::after {
   var TOLLERANZA = 24;
 
   function maxPerRail(w) {
-    return w >= 1300 ? 5 : w >= 1100 ? 4 : w >= 900 ? 3 : 2;
+    return w >= 1300 ? 7 : w >= 1100 ? 4 : w >= 900 ? 3 : 2;
   }
 
   function priority(el) { return Number(el.dataset.priority); }
@@ -1611,7 +1785,10 @@ body::after {
       for (var j = i + 1; j < shown.length; j++) {
         var ix = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
         var iy = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
-        if (ix > TOLLERANZA && iy > TOLLERANZA) flag(worse(el, shown[j]));
+        // I rettangoli sono quelli dritti attorno a sticker ruotati: su quelli
+        // grandi gli angoli vuoti si toccano ben prima degli sticker veri.
+        var minIy = Math.max(TOLLERANZA, Math.min(rects[i].height, rects[j].height) * 0.12);
+        if (ix > TOLLERANZA && iy > minIy) flag(worse(el, shown[j]));
       }
     });
     return bad;
