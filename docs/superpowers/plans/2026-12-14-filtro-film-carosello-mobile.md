@@ -54,11 +54,13 @@ def test_menu_film_in_pagina(client, cache):
     voci = re.findall(r'data-film="([^"]+)"', html)
     assert voci == ["all", "amarcord", "l&#39;avventura", "zelig"]
 
+
 def test_data_film_combacia_con_data_title(client, cache):
     html = client.get("/").text
     titoli = set(re.findall(r'data-title="([^"]+)"', html))
     film = set(re.findall(r'data-film="([^"]+)"', html)) - {"all"}
     assert film == titoli
+
 
 def test_partial_ha_slot_film(client, cache):
     html = client.get(f"/partials/{today().isoformat()}").text
