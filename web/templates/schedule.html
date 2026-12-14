@@ -1155,6 +1155,18 @@ body::after {
       </div>
     </div>
 
+    {# Sempre presente (anche senza film): loadDay() riscrive #filmMenu
+       a ogni cambio giorno, e un giorno vuoto puo' precederne uno pieno. #}
+    <div class="filter-wrapper" id="filmWrapper">
+      <button class="filter-btn" id="filmToggle">
+        <span id="filmLabel">// FILM</span>
+        <span>▾</span>
+      </button>
+      <div class="dropdown-menu" id="filmMenu">
+        {{ day.film_items(films) }}
+      </div>
+    </div>
+
     {% if genres %}
     <div class="filter-wrapper" id="genreWrapper">
       <button class="filter-btn" id="genreToggle">
@@ -1241,6 +1253,7 @@ body::after {
         document.getElementById('dayHeader').innerHTML = slotHtml(tmp.content, 'day-header');
         document.getElementById('filterMenu').innerHTML = slotHtml(tmp.content, 'filter-items');
         document.getElementById('genreMenu').innerHTML = slotHtml(tmp.content, 'genre-items');
+        document.getElementById('filmMenu').innerHTML = slotHtml(tmp.content, 'film-items');
         document.getElementById('filmGrid').innerHTML = slotHtml(tmp.content, 'grid');
         document.getElementById('updatedAt').innerHTML = slotHtml(tmp.content, 'updated-at');
         // Title e h1 contengono il giorno: senza questo la scheda del
@@ -1258,6 +1271,7 @@ body::after {
         // nuovo giorno senza che l'utente se ne accorga.
         if (filterLabel) filterLabel.textContent = '\u25A0 TUTTI I CINEMA';
         if (genreLabel) genreLabel.textContent = '// TUTTI I GENERI';
+        if (filmLabel) filmLabel.textContent = '// FILM';
         if (hourLabel) hourLabel.textContent = '// ORARIO';
         if (hourMenu) {
           hourMenu.querySelectorAll('.dropdown-item').forEach(function(i) { i.classList.remove('active'); });
@@ -1303,6 +1317,7 @@ body::after {
   }
   setupDropdown('filterToggle', 'filterMenu');
   setupDropdown('genreToggle', 'genreMenu');
+  setupDropdown('filmToggle', 'filmMenu');
   setupDropdown('hourToggle', 'hourMenu');
 
   // Filtri. filterMenu e genreMenu vengono riscritti ad ogni cambio
@@ -1315,6 +1330,21 @@ body::after {
   var genreLabel = document.getElementById('genreLabel');
   var hourMenu = document.getElementById('hourMenu');
   var hourLabel = document.getElementById('hourLabel');
+  var filmMenu = document.getElementById('filmMenu');
+  var filmLabel = document.getElementById('filmLabel');
+
+  if (filmMenu) {
+    filmMenu.addEventListener('click', function(e) {
+      var item = e.target.closest('.dropdown-item');
+      if (!item) return;
+      filmMenu.querySelectorAll('.dropdown-item').forEach(function(i) { i.classList.remove('active'); });
+      item.classList.add('active');
+      filmLabel.textContent = item.dataset.film === 'all'
+        ? '// FILM'
+        : '// ' + item.textContent.trim().toUpperCase();
+      applyFilters();
+    });
+  }
 
   if (filterMenu) {
     filterMenu.addEventListener('click', function(e) {
@@ -1379,6 +1409,8 @@ body::after {
     var genre = activeGenre ? activeGenre.dataset.genre : 'all';
     var activeHour = document.querySelector('#hourMenu .dropdown-item.active');
     var hour = activeHour ? activeHour.dataset.hour : '00:00';
+    var activeFilm = document.querySelector('#filmMenu .dropdown-item.active');
+    var film = activeFilm ? activeFilm.dataset.film : 'all';
     var cards = document.querySelectorAll('.film-card');
     var parent = document.getElementById('filmGrid');
     var emptyState = parent.querySelector('.empty-state');
@@ -1407,7 +1439,9 @@ body::after {
       // cinema che era terzo, la card non deve restare senza orari.
       shownRows.forEach(function(row, i) { row.classList.toggle('is-extra', i >= MAX_CINEMAS); });
       updateCinemasMore(card, shownRows.length - MAX_CINEMAS);
-      if (filmHasCinema && filmHasGenre && cardHasVisibleTime) { visibleCards.push(card); visible++; }
+      // Uguaglianza, non includes(): "Alien" non deve far passare "Aliens".
+      var isFilm = (film === 'all' || card.dataset.title === film);
+      if (isFilm && filmHasCinema && filmHasGenre && cardHasVisibleTime) { visibleCards.push(card); visible++; }
     });
     cards.forEach(function(c) { c.style.display = 'none'; });
     visibleCards.forEach(function(c) { c.style.display = ''; });
