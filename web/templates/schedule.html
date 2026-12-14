@@ -107,7 +107,9 @@ body {
 body::before {
   content: '';
   position: absolute;
-  inset: 0;
+  /* Largo quanto la finestra e non quanto il body (max 1400px), altrimenti
+     sugli schermi larghi si vedono due fasce laterali senza grana. */
+  inset: 0 calc(50% - 50vw);
   pointer-events: none;
   z-index: 9999;
   opacity: 0.35;
@@ -387,11 +389,10 @@ body::after {
   --tilt: 0deg;
   position: relative;
   z-index: 1;
-  background: var(--surface-card);
-  /* Il fondo chiaro non deve passare sotto il bordo: la card e' ruotata e
-     l'anti-aliasing del bordo esterno lo lascerebbe affiorare a tratti,
-     un tratteggio chiaro ben visibile sul muro scuro. */
-  background-clip: padding-box;
+  /* Nera come il bordo: la carta la mette .card-body. La card e' ruotata e
+     WebKit smussa ogni strato per conto suo, quindi un fondo chiaro a
+     contatto col bordo affiora a tratti come un tratteggio bianco. */
+  background: var(--border-hard);
   border: 2px solid var(--border-hard);
   display: flex;
   flex-direction: column;
@@ -451,13 +452,10 @@ body::after {
   aspect-ratio: 2/3;
   border-bottom: 2px solid var(--border-hard);
   /* Sotto i due lembi c'e' il poster stesso: lungo la linea di strappo i
-     due clip-path combaciano solo a meno dell'anti-aliasing, e dalla
-     fessura filtrava il fondo (una linea frastagliata chiara o scura sul
-     poster). Cosi' dalla fessura si vede la stessa immagine. A card
-     strappata il retro (.film-back) copre tutto. Senza poster resta il
-     bianco dei lembi. Il bordo nero di 1px copre lo stesso effetto verso
-     il bordo della card, che e' ruotata. */
-  background: #fff var(--poster, none) center / cover no-repeat;
+     clip-path combaciano solo a meno dell'anti-aliasing, e dalla fessura
+     si deve vedere la stessa immagine. Il fondo e' nero, non bianco, per
+     lo stesso motivo di .film-card. */
+  background: var(--border-hard) var(--poster, none) center / cover no-repeat;
   box-shadow: 0 0 0 1px var(--border-hard);
 }
 
@@ -547,7 +545,8 @@ body::after {
   inset: 0;
   display: block;
   background-image: var(--poster, none);
-  background-color: #fff;
+  /* Esplicito: .film-poster e' un <button>, di suo grigio chiaro. */
+  background-color: transparent;
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -556,6 +555,11 @@ body::after {
   cursor: pointer;
   pointer-events: auto;
 }
+
+/* Bianchi solo senza poster: sotto un'immagine il bianco affiorerebbe
+   lungo i bordi e la linea di strappo. */
+.film-poster-zone:not([style]) .poster-remnant,
+.film-poster-zone:not([style]) .film-poster { background-color: #fff; }
 
 /* Anima bianca della carta lungo lo strappo: una fascia ritagliata dalla
    stessa linea spostata di mezzo punto, quindi segue esattamente il bordo.
@@ -681,6 +685,7 @@ body::after {
 
 .genre-chip {
   background: var(--surface-card);
+  background-clip: padding-box;
   color: var(--text-black);
   border: 1px solid var(--border-hard);
   font-size: 0.6rem;
@@ -689,6 +694,8 @@ body::after {
 }
 
 .card-body {
+  flex: 1;
+  background: var(--surface-card);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -760,6 +767,7 @@ body::after {
 
 .film-time {
   background: #fff;
+  background-clip: padding-box;
   color: var(--text-black);
   border: 2px solid var(--border-hard);
   box-shadow: 2px 2px 0px #000;
