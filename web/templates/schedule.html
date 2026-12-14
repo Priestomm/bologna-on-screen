@@ -59,11 +59,11 @@
   --border-hard: #000000;
   /* Bianco della carta che affiora lungo lo strappo. */
   --paper-edge: #FFFFFF;
-  /* Il muro su cui sono incollati i volantini: grigio-nero caldo, stessa
-     famiglia della carta. Testi e linee che ci stanno sopra direttamente
-     (non dentro card o bottoni) usano --ink-wall / --line-wall. */
-  --bg-wall: #1F1D1B;
-  --ink-wall: #A8A199;
+  /* Il muro su cui sono incollati i volantini: grafite, grigio scuro neutro.
+     Testi e linee che ci stanno sopra direttamente (non dentro card o
+     bottoni) usano --ink-wall / --line-wall. */
+  --bg-wall: #36373A;
+  --ink-wall: #B9BABD;
   --line-wall: #E2DFD8;
 }
 
@@ -74,11 +74,13 @@ html {
 body {
   background-color: var(--bg-wall);
   background-attachment: fixed;
+  /* Solo aloni chiari: quelli arancioni sulla grafite la scaldavano verso
+     il marrone. */
   background-image:
-    radial-gradient(circle at 10% 10%, rgba(255, 53, 0, 0.12) 0%, transparent 50%),
+    radial-gradient(circle at 10% 10%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
     radial-gradient(circle at 90% 15%, rgba(255, 255, 255, 0.04) 0%, transparent 45%),
-    radial-gradient(circle at 20% 85%, rgba(255, 255, 255, 0.03) 0%, transparent 40%),
-    radial-gradient(circle at 80% 90%, rgba(255, 53, 0, 0.08) 0%, transparent 55%);
+    radial-gradient(circle at 20% 85%, rgba(0, 0, 0, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(0, 0, 0, 0.10) 0%, transparent 55%);
   color: var(--text-black);
   padding: 20px 16px;
   max-width: 1400px;
