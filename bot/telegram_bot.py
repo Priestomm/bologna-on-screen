@@ -19,7 +19,13 @@ from telegram.ext import (
 )
 
 from config import settings
-from core import CinemaScheduler, run_multi_day_pipeline, run_scrape_pipeline, today
+from core import (
+    CinemaScheduler,
+    now,
+    run_multi_day_pipeline,
+    run_scrape_pipeline,
+    today,
+)
 from core.alerts import circuit_health
 from core.backup import backup_cache
 from database import Cache
@@ -182,6 +188,10 @@ class CinemaBot:
     async def _job_broadcast(self) -> None:
         logger.info("Job broadcast avviato verso chat %s", settings.telegram_chat_id)
         target = today()
+        # Gia' inviato da _post_init dopo un riavvio: non va ripetuto.
+        if self._cache.is_broadcast_done_today(target):
+            logger.info("Broadcast di oggi gia' inviato: salto")
+            return
         snapshot = self._cache.load(target)
         if snapshot is None:
             logger.warning("Cache vuota al broadcast: eseguo scraping di emergenza")
@@ -215,8 +225,15 @@ class CinemaBot:
             logger.info("Cache vuota all'avvio: eseguo scraping di emergenza")
             await asyncio.to_thread(run_scrape_pipeline, target)
 
-        # 2) Se il broadcast di oggi non e' stato mandato, mandalo subito
-        if not self._cache.is_broadcast_done_today(target):
+        # 2) Se l'orario del broadcast e' gia' passato e quello di oggi non
+        #    e' stato mandato, mandalo subito. Prima di quell'orario ci pensa
+        #    il job schedulato: un riavvio alle 03:00 non deve inviarlo di notte.
+        current = now()
+        broadcast_due = (current.hour, current.minute) >= (
+            settings.broadcast_cron_hour,
+            settings.broadcast_cron_minute,
+        )
+        if broadcast_due and not self._cache.is_broadcast_done_today(target):
             logger.info("Broadcast di oggi non inviato: lo invio ora")
             snapshot = self._cache.load(target)
             if snapshot is not None:

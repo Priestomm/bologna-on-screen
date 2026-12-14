@@ -28,8 +28,12 @@ logger = get_logger("core.pipeline")
 _TZ = pytz.timezone(settings.timezone)
 
 
+def now() -> datetime:
+    return datetime.now(_TZ)
+
+
 def today() -> date:
-    return datetime.now(_TZ).date()
+    return now().date()
 
 
 def _minutes(ora: str) -> int:
